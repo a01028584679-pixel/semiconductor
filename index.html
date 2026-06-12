@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>반도체 도핑 농도 및 전기전도성 시뮬레이션</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Noto+Sans+KR:wght@300;400;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo">
+        <span class="logo-icon">⚛️</span>
+        <h1>Semiconductor Doping & Conductivity Simulator</h1>
+      </div>
+      <p class="tagline">도핑 농도와 인가 전압에 따른 전하 캐리어의 물리적 이동 및 에너지 밴드 다이어그램 실시간 시뮬레이션</p>
+    </header>
+
+    <div class="main-layout">
+      <!-- Left Control Panel -->
+      <aside class="control-panel card">
+        <h2><span class="step-num">01</span> 시뮬레이션 설정</h2>
+        
+        <!-- Doping Type Select -->
+        <div class="control-group">
+          <label class="control-label">도핑 유형 (Doping Type)</label>
+          <div class="toggle-buttons">
+            <button id="btn-n-type" class="toggle-btn active" onclick="setDopingType('N')">
+              <span class="dot n-dot"></span> N-type (5족 도핑)
+            </button>
+            <button id="btn-p-type" class="toggle-btn" onclick="setDopingType('P')">
+              <span class="dot p-dot"></span> P-type (3족 도핑)
+            </button>
+          </div>
+        </div>
+
+        <!-- Dopant Element Select -->
+        <div class="control-group">
+          <label class="control-label">도펀트 원소 (Dopant Element)</label>
+          <select id="select-element" class="select-dropdown" onchange="setDopantElement(this.value)">
+            <!-- Populate in JS -->
+          </select>
+        </div>
+
+        <!-- Doping Concentration Slider -->
+        <div class="control-group">
+          <div class="slider-header">
+            <label class="control-label">도핑 농도 (Doping Concentration)</label>
+            <span id="doping-val" class="value-display">1.0 × 10¹⁶ cm⁻³</span>
+          </div>
+          <input type="range" id="slider-doping" min="15" max="19" step="0.1" value="16" oninput="updateDoping(this.value)">
+          <div class="slider-labels">
+            <span>낮음 (10¹⁵)</span>
+            <span>중간 (10¹⁷)</span>
+            <span>높음 (10¹⁹)</span>
+          </div>
+        </div>
+
+        <!-- Voltage Slider -->
+        <div class="control-group">
+          <div class="slider-header">
+            <label class="control-label">인가 전압 (Applied Voltage)</label>
+            <span id="voltage-val" class="value-display">1.5 V</span>
+          </div>
+          <input type="range" id="slider-voltage" min="0" max="5" step="0.1" value="1.5" oninput="updateVoltage(this.value)">
+          <div class="slider-labels">
+            <span>0 V (열평형)</span>
+            <span>2.5 V</span>
+            <span>5.0 V</span>
+          </div>
+        </div>
+
+        <!-- Metric Dashboard -->
+        <div class="dashboard-section">
+          <h3><span class="step-num">02</span> 실시간 물리 측정값</h3>
+          
+          <div class="metric-grid">
+            <div class="metric-row-half">
+              <div class="metric-card">
+                <div class="metric-title">이온화 에너지 (ΔE)</div>
+                <div id="metric-ion-energy" class="metric-value">0.045 eV</div>
+                <div class="metric-unit">활성화 에너지</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-title">이온화율 (Ionization Rate)</div>
+                <div id="metric-ion-rate" class="metric-value text-gold">90.2 %</div>
+                <div class="metric-unit">상온 (300K) 기준</div>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-title">다수 캐리어 밀도</div>
+              <div id="metric-carrier" class="metric-value text-n">1.00 × 10¹⁶ cm⁻³</div>
+              <div class="metric-unit">자유 전자 (n)</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-title">전기전도도 (Conductivity)</div>
+              <div id="metric-conductivity" class="metric-value">2.24 S/cm</div>
+              <div class="metric-unit">σ = q(nμn + pμp)</div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-title">캐리어 드리프트 속도</div>
+              <div id="metric-drift" class="metric-value">2.03 × 10⁵ cm/s</div>
+              <div class="metric-unit">v_d = μ · E</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center & Right Simulation Screens -->
+      <main class="visualization-area">
+        <!-- 2D Crystal Lattice Canvas -->
+        <div class="visual-card card">
+          <div class="canvas-header">
+            <h3>2D 실리콘 결정 격자 구조 (Silicon Crystal Lattice)</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="legend-dot si"></span> Si (14족)</span>
+              <span class="legend-item"><span class="legend-dot dopant-n"></span> P (15족)</span>
+              <span class="legend-item"><span class="legend-dot dopant-p"></span> B (13족)</span>
+              <span id="legend-carrier" class="legend-item"><span class="legend-dot electron animated"></span> 자유전자 (e⁻)</span>
+            </div>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="lattice-canvas"></canvas>
+          </div>
+        </div>
+
+        <!-- Energy Band Diagram Canvas -->
+        <div class="visual-card card">
+          <div class="canvas-header">
+            <h3>에너지 밴드 다이어그램 (Energy Band Diagram)</h3>
+            <div class="legend">
+              <span class="legend-item"><span class="legend-line cb"></span> 전도대 (Ec)</span>
+              <span class="legend-item"><span class="legend-line fl"></span> 페르미 준위 (Ef)</span>
+              <span id="legend-impurity" class="legend-item"><span class="legend-line dl"></span> 도너 준위 (Ed)</span>
+              <span class="legend-item"><span class="legend-line vb"></span> 가전자대 (Ev)</span>
+            </div>
+          </div>
+          <div class="canvas-wrapper">
+            <canvas id="band-canvas"></canvas>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Educational Description Panel -->
+    <section class="education-panel card">
+      <h2>💡 화학 및 물리 원리 알아보기</h2>
+      <div class="edu-grid">
+        <div class="edu-card">
+          <h3>1. 도핑 (Doping) 이란?</h3>
+          <p>
+            순수한 반도체(진성 반도체, 예: 실리콘 Si)에 소량의 특정 불순물(도펀트)을 첨가하여 전하를 운반하는 캐리어의 수를 인위적으로 늘리는 화학적 공정입니다. 도핑을 통해 반도체의 전기전도성을 수백만 배 이상 극적으로 조절할 수 있게 됩니다.
+          </p>
+        </div>
+        <div class="edu-card" id="edu-type-explanation">
+          <h3>2. N형 반도체 (N-type)</h3>
+          <p>
+            실리콘 격자(4가 원소)에 5가 원소인 인(P), 비소(As) 등을 치환 도핑하면, 4개의 전자만 공유결합에 참여하고 남은 **1개의 여분의 자유전자(Free Electron)**가 상온에서 쉽게 전도대(Conduction Band)로 여기되어 다수 캐리어로서 전류를 흐르게 만듭니다.
+          </p>
+        </div>
+        <div class="edu-card">
+          <h3>3. 전기전도도와 에너지 밴드</h3>
+          <p>
+            도핑 농도가 증가할수록 페르미 준위($E_f$)가 이동하며 전도성 채널의 장벽을 낮춥니다. 전압을 인가하면 밴드가 기울어져 캐리어들이 드리프트 운동($v_d = \mu E$)을 하게 되고, 이로 인해 급격한 전도성 향상이 일어납니다.
+          </p>
+        </div>
+        <div class="edu-card">
+          <h3>4. 에너지 밴드 용어 알아보기</h3>
+          <p>
+            • <strong>전도대 (Ec, 빨간 밴드)</strong>: 전자가 자유롭게 이동할 수 있는 높은 에너지 영역입니다.<br>
+            • <strong>가전자대 (Ev, 파란 밴드)</strong>: 결합 전자가 묶여 있는 영역으로, 전자가 빠져나간 자리는 양공이 됩니다.<br>
+            • <strong>금지대 (Band Gap)</strong>: 전자가 위치할 수 없는 에너지 장벽 영역입니다.<br>
+            • <strong>페르미 준위 (Ef, 노란 점선)</strong>: 전자가 존재할 확률이 50%인 기준으로, N형 도핑 시 위쪽(Ec)으로, P형 도핑 시 아래쪽(Ev)으로 이동해 반도체 전기 전도 성질의 기준을 잡습니다.<br>
+            • <strong>도너(Ed) / 억셉터(Ea) 준위 (하늘/분홍 점선)</strong>: 불순물 추가로 생긴 전도대 바로 밑(N형) 혹은 가전자대 바로 위(P형)의 징검다리 준위로, 캐리어가 아주 작은 열에너지로도 쉽게 결합을 깨고 튀어나올 수 있게 돕습니다.
+          </p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
